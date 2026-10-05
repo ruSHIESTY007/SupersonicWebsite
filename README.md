@@ -40,7 +40,7 @@ and subsonic-panel cases are rejected. Numerical warnings become visible errors.
 - `app.py`: local Flask server and `/api/solve`
 - `solver_adapter.py`: input validation, solver mapping, geometry/wave metadata
 - `web/controls.js`, `api.js`, `geometry.js`, `visualization.js`, `results.js`: UI modules
-- Original root frontend revisions remain available as design references.
+- `tests/`: solver/API verification and optional browser smoke test.
 
 Run verification with `.venv/bin/python -m unittest discover -s tests`.
 
