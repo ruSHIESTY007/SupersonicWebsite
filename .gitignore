@@ -12,6 +12,3 @@ __pycache__/
 
 # Local secrets / environment config (never commit)
 .env
-
-# Unrelated coursework kept locally; not part of this project
-submission.ipynb
