@@ -1,3 +1,17 @@
+# Python virtual environment (rebuild with: pip install -r requirements.txt)
 .venv/
+
+# Generated caches
 __pycache__/
 .pytest_cache/
+
+# Editor temp/swap files
+*.swp
+*.swo
+*~
+
+# Local secrets / environment config (never commit)
+.env
+
+# Unrelated coursework kept locally; not part of this project
+submission.ipynb
