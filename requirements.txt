@@ -1,5 +1,6 @@
 Flask>=3.0,<4
 numpy>=1.24,<3
 scipy>=1.10,<2
+gunicorn>=23,<24
 # Optional, only for running supersonicSolver.py directly to plot CL/CD:
 #   pip install 'matplotlib>=3.7,<4'

@@ -10,6 +10,18 @@ python3 -m venv .venv
 
 Open http://127.0.0.1:5000. The frontend and API share one origin.
 
+## Deploy
+
+`app.run()` is Flask's development server and is for local use only. In
+production the app runs under gunicorn, binding to the port the host provides:
+
+```sh
+gunicorn app:app --bind 0.0.0.0:$PORT
+```
+
+`render.yaml` configures this for Render (New → Blueprint → select this repo).
+`.python-version` pins Python 3.12. No database, secrets, or build step needed.
+
 ## Physics and conventions
 
 `supersonicSolver.py` is the authoritative aerodynamic solver. Its optional
