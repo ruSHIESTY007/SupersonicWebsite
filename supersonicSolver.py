@@ -681,10 +681,13 @@ def airfoil_pres(theta, alpha, M_inf, include_states=False):
 ################################################## DELIVERABLE 5 ##################################################
 ##                          [ Model Lift and Drag Coefficients Over Supersonic Airfoil ]
 
-def airfoil_cLcD(included_angle, alpha, M):
+def airfoil_cLcD(included_angle, alpha, M, Cp_Solutions=None):
 
     # Store Solutions to given Airfoil
-    Cp_Solutions = airfoil_pres(included_angle, alpha, M)
+    # Callers that already ran airfoil_pres for these inputs pass its result
+    # in, so the flow field is not solved a second time.
+    if Cp_Solutions is None:
+        Cp_Solutions = airfoil_pres(included_angle, alpha, M)
     Cp_AB = Cp_Solutions[0]
     Cp_BC = Cp_Solutions[1]
     Cp_AD = Cp_Solutions[2]
@@ -722,7 +725,7 @@ def airfoilPressureLiftDrag(included_angle, alpha, mach):
     Cp_AB, Cp_BC, Cp_AD, Cp_DC, shock_angles = pres_result
     
     # Call airfoil_cLcD second
-    CL, CD = airfoil_cLcD(included_angle, alpha, mach)
+    CL, CD = airfoil_cLcD(included_angle, alpha, mach, pres_result)
     
     return Cp_AB, Cp_BC, Cp_AD, Cp_DC, CL, CD, shock_angles
 

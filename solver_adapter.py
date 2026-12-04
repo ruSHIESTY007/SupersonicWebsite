@@ -24,7 +24,7 @@ def solve(data):
             raise ValueError('No finite attached supersonic solution for these inputs.')
         if any(state['mach'] <= 1 for state in states.values()):
             raise ValueError('A panel becomes subsonic; the sequential supersonic expansion model is unsupported.')
-        cl, cd = airfoil_cLcD(theta, alpha, m)
+        cl, cd = airfoil_cLcD(theta, alpha, m, result)
     # Unit chord, equal front/rear panels. Rotate by -alpha in y-up coordinates.
     rotation = math.radians(-alpha)
     def rotate(x, y):
