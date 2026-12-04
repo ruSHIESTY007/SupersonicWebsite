@@ -21,7 +21,6 @@
 
 
 ## NECESSARY IMPORTS
-import matplotlib.pyplot as plt
 from scipy.optimize import fsolve
 import numpy as np
 
@@ -731,6 +730,10 @@ def airfoilPressureLiftDrag(included_angle, alpha, mach):
 
 
 if __name__ == '__main__':
+
+    # Imported here, not at module level: matplotlib is only needed for these
+    # standalone plots, and loading it made every server start ~0.5 s slower.
+    import matplotlib.pyplot as plt
 
     # Personalized Test Cases
         ## DELIVERABLE 4 TEST CASES
