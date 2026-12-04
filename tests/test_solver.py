@@ -27,6 +27,15 @@ class SolverIntegration(unittest.TestCase):
         self.assertAlmostEqual(solve(self.inputs(0))['results']['CL'],0)
         self.assertEqual(len(solve(self.inputs(6))['waves']),3)
 
+    def test_alpha_near_half_angle_uses_single_shock_case(self):
+        exact = solve(self.inputs(6))
+        for alpha in (6 + 1e-12, 6 - 1e-12, 6 + 1e-6, 6 - 1e-6, 0.1 * 60):
+            for sign in (1, -1):
+                result = solve(self.inputs(sign * alpha))
+                self.assertEqual(len(result['waves']), 3)
+                self.assertAlmostEqual(result['results']['CL'], sign * exact['results']['CL'], places=6)
+                self.assertAlmostEqual(result['results']['CD'], exact['results']['CD'], places=6)
+
     def test_api_and_invalid_cases(self):
         client=app.test_client()
         with client.get('/') as page:

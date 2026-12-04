@@ -29,6 +29,7 @@ import numpy as np
 GAMMA = 1.4                                     # Specific Heat Ratio of Air
 R = 287.05
 Temperature = 293.15
+ANGLE_TOLERANCE = 1e-3                          # [deg] alpha within this of +/- theta/2 counts as equal
 #a = np.sqrt(GAMMA * R * Temperature)  # Gas Constant of Air [ Joules/(Kilograms*Kelvin)   ]
 
 
@@ -270,10 +271,14 @@ def airfoil_pres(theta, alpha, M_inf, include_states=False):
     #   (-) :   Negative indicates P-M Expansion
     #   (0) :   Zero indicates no special behavior
     
-    if alpha == theta/2:
+    # Compare alpha to +/- theta/2 with a tolerance instead of exact float
+    # equality. A deflection of a few 1e-6 deg is below what the analytic
+    # weak-shock (cubic) formula can resolve, so treating alpha = theta/2 +- tiny
+    # as cases 2/3 produced NaN errors or a spurious near-zero wave.
+    if abs(alpha - theta/2) <= ANGLE_TOLERANCE:
         # Case 1 Single Shock Below Airfoil only
         condition = 1
-    elif alpha == -theta/2:
+    elif abs(alpha + theta/2) <= ANGLE_TOLERANCE:
         condition = 4 # Mirror of case 1 with shock on top and nothing below
     elif -theta/2 < alpha < theta/2:
         # Case 2 Same as 0 AoA Condition
