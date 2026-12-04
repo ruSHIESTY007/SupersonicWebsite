@@ -32,10 +32,10 @@ Temperature = 293.15
 #a = np.sqrt(GAMMA * R * Temperature)  # Gas Constant of Air [ Joules/(Kilograms*Kelvin)   ]
 
 
-def main(mach, temperature, half_wedge_angle, alpha):
+def main(mach, temperature, included_angle, alpha):
 
     speed_of_sound = np.sqrt(GAMMA * R * temperature)
-    result = airfoilPressureLiftDrag(half_wedge_angle, alpha, mach)
+    result = airfoilPressureLiftDrag(included_angle, alpha, mach)
 
     if isinstance(result, str):
         return {'error': result}
@@ -249,6 +249,8 @@ def expansion_fan_M2(theta, M1):
 ##                               [ Model Compressible Flow Over Supersonic Airfoil ]
 
 def airfoil_pres(theta, alpha, M_inf, include_states=False):
+    # theta : FULL included wedge angle of the diamond [deg]; each panel is
+    #         inclined theta/2 to the chord ("half-wedge"). alpha in [deg].
 
     ## Constant Declarations
     SPEED_OF_SOUND = 340    # [    meters/second   ]
@@ -675,10 +677,10 @@ def airfoil_pres(theta, alpha, M_inf, include_states=False):
 ################################################## DELIVERABLE 5 ##################################################
 ##                          [ Model Lift and Drag Coefficients Over Supersonic Airfoil ]
 
-def airfoil_cLcD(af_angle, alpha, M):
+def airfoil_cLcD(included_angle, alpha, M):
 
     # Store Solutions to given Airfoil
-    Cp_Solutions = airfoil_pres(af_angle, alpha, M)
+    Cp_Solutions = airfoil_pres(included_angle, alpha, M)
     Cp_AB = Cp_Solutions[0]
     Cp_BC = Cp_Solutions[1]
     Cp_AD = Cp_Solutions[2]
@@ -692,22 +694,22 @@ def airfoil_cLcD(af_angle, alpha, M):
     #     CL = 0
 
     #     # Need to calculate Drag
-    #     CD =    (Cp_AD - np.abs(Cp_BC)) * np.sin( np.deg2rad(alpha + af_angle/2) ) + (-np.abs(Cp_DC) + Cp_AB) * np.sin( np.deg2rad(af_angle/2 - alpha) )
+    #     CD =    (Cp_AD - np.abs(Cp_BC)) * np.sin( np.deg2rad(alpha + included_angle/2) ) + (-np.abs(Cp_DC) + Cp_AB) * np.sin( np.deg2rad(included_angle/2 - alpha) )
     # else:
 
-    CL = (Cp_AD - Cp_BC) * np.cos( np.deg2rad(alpha + af_angle/2) ) + (Cp_DC - Cp_AB) * np.cos( np.deg2rad(af_angle/2 - alpha) )
+    CL = (Cp_AD - Cp_BC) * np.cos( np.deg2rad(alpha + included_angle/2) ) + (Cp_DC - Cp_AB) * np.cos( np.deg2rad(included_angle/2 - alpha) )
 
-    # CD = (Cp_AD - np.abs(Cp_BC)) * np.sin( np.deg2rad(alpha + af_angle/2) ) + (Cp_AB - np.abs(Cp_DC)) * np.sin( np.deg2rad(af_angle/2 - alpha) )
+    # CD = (Cp_AD - np.abs(Cp_BC)) * np.sin( np.deg2rad(alpha + included_angle/2) ) + (Cp_AB - np.abs(Cp_DC)) * np.sin( np.deg2rad(included_angle/2 - alpha) )
     
-    CD = (Cp_AD - Cp_BC) * np.sin( np.deg2rad(alpha + af_angle/2) ) + (Cp_AB - Cp_DC) * np.sin( np.deg2rad(af_angle/2 - alpha) )
+    CD = (Cp_AD - Cp_BC) * np.sin( np.deg2rad(alpha + included_angle/2) ) + (Cp_AB - Cp_DC) * np.sin( np.deg2rad(included_angle/2 - alpha) )
 
     return float(CL), float(CD)
 
     
-def airfoilPressureLiftDrag(half_wedge_angle, alpha, mach):
+def airfoilPressureLiftDrag(included_angle, alpha, mach):
 
     # Call airfoil_pres
-    pres_result = airfoil_pres(half_wedge_angle, alpha, mach)
+    pres_result = airfoil_pres(included_angle, alpha, mach)
 
     # Check if error occurs
     if isinstance(pres_result, str):
@@ -716,7 +718,7 @@ def airfoilPressureLiftDrag(half_wedge_angle, alpha, mach):
     Cp_AB, Cp_BC, Cp_AD, Cp_DC, shock_angles = pres_result
     
     # Call airfoil_cLcD second
-    CL, CD = airfoil_cLcD(half_wedge_angle, alpha, mach)
+    CL, CD = airfoil_cLcD(included_angle, alpha, mach)
     
     return Cp_AB, Cp_BC, Cp_AD, Cp_DC, CL, CD, shock_angles
 

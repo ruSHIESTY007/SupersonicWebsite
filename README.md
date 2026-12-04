@@ -17,8 +17,9 @@ Open http://127.0.0.1:5000. The frontend and API share one origin.
 legacy return values. Compatibility changes replace `np.atan` with `np.arctan`.
 The negative-incidence expansion branch is corrected to mirror positive incidence.
 
-The API's `included_angle` maps directly to the legacy `half_wedge_angle` input:
-it is the full included angle, not the individual panel inclination. A/B/C/D are
+The API's `included_angle` is passed straight to the solver's `included_angle`
+(`theta` inside `airfoil_pres`): it is the full included angle, not the
+individual panel inclination, which is `included_angle / 2`. A/B/C/D are
 leading/upper midpoint/trailing/lower midpoint. Coordinates have unit chord,
 x downstream, y upward. Geometry rotates by −alpha; surface angles match the
 solver's flow-turning expressions. The diamond has equal front/rear chord lengths.
