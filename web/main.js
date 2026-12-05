@@ -1,20 +1,121 @@
-import {solveCase} from './api.js';
-import {setupControls} from './controls.js';
+import {solveCase, solveShape} from './api.js';
+import {createControls, PARAMETRIC, DRAW} from './controls.js';
 import {FlowView} from './visualization.js';
 import {renderResults} from './results.js';
-const status=document.querySelector('#status'),button=document.querySelector('#solve'),form=document.querySelector('#case-form');
-let revision=0;
-const inputs=setupControls(()=>{revision++;status.textContent='Inputs changed. Solve to update the displayed case.';});
-const view=new FlowView();
-async function calculate(){
- if(!form.reportValidity())return;
- const started=revision;button.disabled=true;status.textContent='Running Python shock–expansion solver…';
- try{
-  const result=await solveCase(inputs());
-  view.render(result);renderResults(result);
-  status.textContent=started===revision?'Solution complete. Probe a surface panel.':'Inputs changed during calculation. Display shows the submitted case.';
- }catch(error){status.textContent=`Case failed: ${error.message} Previous solution, if present, is retained.`;}
- finally{button.disabled=false;}
+import {ShapeEditor, PRESETS} from './draw.js';
+
+// Live feedback (HIG): re-solve shortly after inputs change. Only the newest
+// request is allowed to update the page, so slow responses can't overwrite fast ones.
+function liveSolver(request, onResult, onError, delay = 90) {
+  let timer = null, latest = 0;
+  const run = async () => {
+    const id = ++latest;
+    try {
+      const result = await request();
+      if (id === latest) onResult(result);
+    } catch (error) {
+      if (id === latest) onError(error);
+    }
+  };
+  return {
+    soon() { clearTimeout(timer); timer = setTimeout(run, delay); },
+    now() { clearTimeout(timer); return run(); },
+    cancel() { clearTimeout(timer); latest++; },
+  };
 }
-form.addEventListener('submit',event=>{event.preventDefault();calculate();});
-calculate();
+
+// ── Parametric tab ─────────────────────────────────────────
+const parametric = document.getElementById('tab-parametric');
+const pStatus = parametric.querySelector('.status');
+const pForm = parametric.querySelector('#case-form');
+const pView = new FlowView(parametric.querySelector('.flow-view'));
+const pControls = createControls(parametric.querySelector('.controls-list'), PARAMETRIC, () => {
+  if (pControls.valid()) pSolver.soon();
+  else pStatus.textContent = 'Enter values inside the slider ranges.';
+});
+const pSolver = liveSolver(
+  () => solveCase(pControls.values()),
+  result => { pView.render(result); renderResults(parametric, result); pStatus.textContent = 'Solution complete. Probe a surface panel.'; },
+  error => { pStatus.textContent = `Case failed: ${error.message} Previous solution, if present, is retained.`; },
+);
+pForm.addEventListener('submit', event => { event.preventDefault(); if (pForm.reportValidity()) pSolver.now(); });
+pSolver.now();
+
+// ── Draw tab ───────────────────────────────────────────────
+const draw = document.getElementById('tab-draw');
+const dStatus = draw.querySelector('.status');
+const validity = draw.querySelector('.validity');
+let editor;
+const dView = new FlowView(draw.querySelector('.flow-view'), {canProbe: () => !editor.busy()});
+editor = new ShapeEditor(dView.svg, onShapeChange);
+const dControls = createControls(draw.querySelector('.controls-list'), DRAW, key => {
+  if (key === 'pitch') editor.setPitch(dControls.values().pitch);
+  onShapeChange();
+}, 'draw-');
+const dSolver = liveSolver(
+  () => { const {mach, temperature} = dControls.values(); return solveShape({mach, temperature, vertices: editor.points()}); },
+  result => { dView.render(result); renderResults(draw, result); dStatus.textContent = 'Solution updated. Probe a surface panel.'; },
+  error => { dView.clear(); renderResults(draw, null); dStatus.textContent = error.message; },
+);
+
+function onShapeChange() {
+  const problem = editor.problem(), n = editor.base.length;
+  dView.empty.hidden = n > 0;
+  if (!editor.closed) {
+    validity.dataset.state = problem ? 'bad' : 'idle';
+    validity.textContent = problem ? problem.reason
+      : n < 3 ? `Click to place corners (${n} so far).` : 'Click the first corner or press Enter to close.';
+  } else {
+    validity.dataset.state = problem ? 'bad' : 'good';
+    validity.textContent = problem ? problem.reason : `Convex shape · ${n} corners`;
+  }
+  if (!editor.closed || problem || !dControls.valid()) {
+    dSolver.cancel();
+    dView.clear();
+    renderResults(draw, null);
+    dStatus.textContent = '';
+    return;
+  }
+  dSolver.soon();
+}
+
+editor.setPitch(dControls.values().pitch);
+for (const button of draw.querySelectorAll('[data-preset]')) button.addEventListener('click', () => editor.load(PRESETS[button.dataset.preset]));
+draw.querySelector('[data-action=undo]').addEventListener('click', () => editor.undo());
+draw.querySelector('[data-action=clear]').addEventListener('click', () => editor.clear());
+draw.querySelector('[data-action=close]').addEventListener('click', () => editor.close());
+draw.querySelector('[data-toggle=snap]').addEventListener('change', event => editor.setSnap(event.target.checked));
+document.addEventListener('keydown', event => {
+  if (draw.hidden || event.target.matches('input')) return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); editor.undo(); }
+  else if (event.key === 'Enter') editor.close();
+  else if (event.key === 'Backspace' && !editor.closed) { event.preventDefault(); editor.undo(); }
+});
+editor.load(PRESETS.diamond);
+editor.history = [];
+
+// ── Tabs (segmented control) ───────────────────────────────
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function selectTab(name) {
+  for (const tab of tabs) {
+    const selected = tab.dataset.tab === name;
+    tab.setAttribute('aria-selected', selected);
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+  document.getElementById('intro-text').textContent = document.getElementById(`tab-${name}`).dataset.intro;
+  try { localStorage.setItem('machlab-tab', name); } catch {}
+}
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+  tab.addEventListener('keydown', event => {
+    const step = {ArrowRight: 1, ArrowLeft: -1}[event.key];
+    if (!step) return;
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    selectTab(next.dataset.tab);
+    next.focus();
+  });
+}
+let saved = null;
+try { saved = localStorage.getItem('machlab-tab'); } catch {}
+if (saved && document.getElementById(`tab-${saved}`)) selectTab(saved);
