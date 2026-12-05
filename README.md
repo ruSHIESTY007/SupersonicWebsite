@@ -1,4 +1,8 @@
-# MachLab — parametric supersonic airfoil analysis
+# MachLab — supersonic airfoil analysis
+
+Two modes: **Parametric** (a diamond airfoil from Mach, wedge angle, angle of
+attack) and **Draw shape** (click out any convex polygon and watch its
+shock–expansion solution update live).
 
 Run locally:
 
@@ -48,11 +52,34 @@ They are not dimensional forces. Absolute pressure, force contributions, referen
 area normalization, and dimensional lift are not inferred. Detached, nonfinite,
 and subsonic-panel cases are rejected. Numerical warnings become visible errors.
 
+### Draw shape mode
+
+`shape_solver.py` analyzes a user-drawn polygon using the solver's own
+`oblique_shock`, `expansion_fan_M2`, and `nu`. It splits the outline at the
+leading edge (most upstream corner) and trailing edge (most downstream corner)
+and marches shock/expansion relations along each surface, as `airfoil_pres`
+does for the diamond. A drawn diamond reproduces the parametric panel states
+to machine precision (see `tests/test_solver.py`).
+
+- Only convex shapes are accepted: on a convex surface every corner after the
+  leading edge turns away from the flow, so it is a simple expansion. A concave
+  corner would add a shock that interacts with the expansion waves.
+- A flat rear face (base) is given freestream pressure; base flow is not modeled.
+- Pitch rotates the drawing about x = 0.5 (nose up positive). The reported
+  incidence is the angle of the leading-to-trailing-edge chord line.
+- CL and CD here are pressure force / (q∞ · chord), chord = |TE − LE|. The
+  parametric tab keeps the legacy formula, which omits the panel-length / chord
+  factor, so for the same diamond its values are larger by chord / panel length
+  (≈ 1.99 for a 12° diamond).
+
 ## Structure
 
-- `app.py`: local Flask server and `/api/solve`
+- `app.py`: Flask server, `/api/solve` (parametric) and `/api/solve-shape` (drawn)
 - `solver_adapter.py`: input validation, solver mapping, geometry/wave metadata
-- `web/controls.js`, `api.js`, `geometry.js`, `visualization.js`, `results.js`: UI modules
+- `shape_solver.py`: polygon validation and surface march for Draw shape mode
+- `web/main.js`: tabs and live solving; `controls.js`: Apple-style slider controls;
+  `draw.js`: polygon editor; `geometryValidation.js`: instant convexity feedback;
+  `visualization.js`, `results.js`, `geometry.js`, `api.js`: shared UI modules
 - `tests/`: solver/API verification and optional browser smoke test.
 
 Run verification with `.venv/bin/python -m unittest discover -s tests`.
@@ -62,5 +89,5 @@ Optional browser verification (requires the local server running):
 ```sh
 .venv/bin/pip install playwright
 .venv/bin/python -m playwright install chromium
-.venv/bin/python tests/browser_smoke.py
+.venv/bin/python tests/browser_smoke.py [screenshot_dir]
 ```
