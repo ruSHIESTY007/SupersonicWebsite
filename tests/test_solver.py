@@ -1,7 +1,9 @@
+import math
 import unittest
 from solver_adapter import solve
 from supersonicSolver import main
 from app import app
+from shape_solver import solve_shape
 
 class SolverIntegration(unittest.TestCase):
     def inputs(self, alpha=3):
@@ -46,5 +48,73 @@ class SolverIntegration(unittest.TestCase):
             self.assertEqual(response.status_code,422)
             self.assertIn('error',response.json)
         self.assertEqual(client.post('/api/solve',json=[]).status_code,400)
+
+    def test_solver_crash_becomes_clean_error(self):
+        # fsolve inside expansion_fan_M2 strays subsonic here; must be a 422, not a 500
+        response = app.test_client().post('/api/solve', json=dict(self.inputs(6), mach=1.5))
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('error', response.json)
+
+
+def diamond(theta, alpha):
+    h, r = .5 * math.tan(math.radians(theta / 2)), math.radians(-alpha)
+    rot = lambda x, y: [x * math.cos(r) - y * math.sin(r), x * math.sin(r) + y * math.cos(r)]
+    return [rot(0, 0), rot(.5, -h), rot(1, 0), rot(.5, h)]
+
+
+class ShapeSolver(unittest.TestCase):
+    def test_drawn_diamond_matches_parametric_solver(self):
+        for mach, theta, alpha in [(2, 12, 3), (3, 8, -5), (1.6, 6, 0), (2, 12, 6), (2.5, 10, 9)]:
+            ref = solve(dict(mach=mach, temperature=293.15, included_angle=theta, alpha=alpha))
+            shape = solve_shape(diamond(theta, alpha), mach, 293.15)
+            panels = {p['id']: p for p in shape['panels']}
+            for p in ref['panels']:
+                for key in ('mach', 'pressure_ratio', 'cp'):
+                    self.assertAlmostEqual(p[key], panels[p['id']][key], places=10)
+            self.assertEqual(len(shape['waves']), len(ref['waves']))
+            self.assertAlmostEqual(shape['results']['incidence'], alpha)
+            # Shape tab uses force / (q * chord); the legacy formula omits panel length / chord.
+            panel_length = math.hypot(.5, .5 * math.tan(math.radians(theta / 2)))
+            self.assertAlmostEqual(shape['results']['CL'], ref['results']['CL'] * panel_length, places=10)
+            self.assertAlmostEqual(shape['results']['CD'], ref['results']['CD'] * panel_length, places=10)
+
+    def test_orientation_and_redundant_points_do_not_matter(self):
+        base = solve_shape(diamond(12, 3), 2, 293.15)['results']
+        messy = diamond(12, 3)[::-1]
+        messy.insert(1, list(messy[0]))                                        # duplicate corner
+        messy.insert(3, [(messy[2][0] + messy[3][0]) / 2, (messy[2][1] + messy[3][1]) / 2])  # collinear
+        for key in ('CL', 'CD'):
+            self.assertAlmostEqual(solve_shape(messy, 2, 293.15)['results'][key], base[key])
+
+    def test_wedge_with_flat_base(self):
+        result = solve_shape([[0, 0], [1, .105], [1, -.105]], 2, 293.15)
+        self.assertEqual([p['surface'] for p in result['panels']], ['upper', 'lower', 'base'])
+        self.assertAlmostEqual(result['results']['CL'], 0)
+        self.assertGreater(result['results']['CD'], 0)
+
+    def test_invalid_shapes_are_rejected(self):
+        star = [[math.cos(math.radians(90 + 144 * k)), math.sin(math.radians(90 + 144 * k))] for k in range(5)]
+        cases = {
+            'concave': [[0, 0], [.5, .2], [.4, 0], [1, 0], [.5, -.2]],
+            'crosses itself': star,
+            'perpendicular': [[0, 0], [0, .1], [1, 0]],
+            'detaches': [[0, 0], [.5, .6], [1, 0], [.5, -.6]],
+            'straight line': [[0, 0], [.5, 0], [1, 0]],
+            'pair of finite': [[0, 0], [1, 'x'], [2, 0]],
+        }
+        for message, points in cases.items():
+            with self.assertRaises(ValueError) as caught:
+                solve_shape(points, 2, 293.15)
+            self.assertIn(message, str(caught.exception))
+
+    def test_shape_api(self):
+        client = app.test_client()
+        ok = client.post('/api/solve-shape', json=dict(mach=2, temperature=293.15, vertices=diamond(12, 0)))
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json['mode'], 'shape')
+        for data in (dict(mach=2, temperature=293.15), dict(mach=0.8, temperature=293.15, vertices=diamond(12, 0)),
+                     dict(mach=2, temperature=293.15, vertices='nope')):
+            self.assertEqual(client.post('/api/solve-shape', json=data).status_code, 422)
+
 
 if __name__=='__main__': unittest.main()
