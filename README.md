@@ -4,6 +4,9 @@ Two modes: **Parametric** (a diamond airfoil from Mach, wedge angle, angle of
 attack) and **Draw shape** (click out any convex polygon and watch its
 shock–expansion solution update live).
 
+Run Online
+<https://machlab.onrender.com>
+
 Run locally:
 
 ```sh
