@@ -47,7 +47,7 @@ respective flow directions. Intermediate rays illustrate fan extent only; no
 intermediate pressure states are claimed. Trailing-edge waves are omitted because
 legacy wave-array entries copy leading-edge values rather than solve exit physics.
 
-CL and CD preserve the original pressure-force methodology and normalization.
+CL and CD in both modes are pressure force / (q∞ · chord), per unit span.
 They are not dimensional forces. Absolute pressure, force contributions, reference
 area normalization, and dimensional lift are not inferred. Detached, nonfinite,
 and subsonic-panel cases are rejected. Numerical warnings become visible errors.
@@ -67,10 +67,9 @@ to machine precision (see `tests/test_solver.py`).
 - A flat rear face (base) is given freestream pressure; base flow is not modeled.
 - Pitch rotates the drawing about x = 0.5 (nose up positive). The reported
   incidence is the angle of the leading-to-trailing-edge chord line.
-- CL and CD here are pressure force / (q∞ · chord), chord = |TE − LE|. The
-  parametric tab keeps the legacy formula, which omits the panel-length / chord
-  factor, so for the same diamond its values are larger by chord / panel length
-  (≈ 1.99 for a 12° diamond).
+- CL and CD here are pressure force / (q∞ · chord), chord = |TE − LE|.
+  The parametric tab uses the same normalization, so the same diamond gives the
+  same coefficients in both tabs.
 
 ## Structure
 

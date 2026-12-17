@@ -90,4 +90,4 @@ def solve(data):
             'results': {'CL': cl, 'CD': cd, 'speed_of_sound': math.sqrt(GAMMA * R * t)},
             'conventions': {'gamma': GAMMA, 'axes': 'x downstream, y upward', 'chord_rotation': '-alpha',
                             'pressure': 'p/p∞; no dimensional pressure supplied',
-                            'forces': 'legacy solver coefficient normalization preserved'}}
+                            'forces': 'pressure force / (q∞ · chord)'}}

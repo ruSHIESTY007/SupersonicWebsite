@@ -73,10 +73,9 @@ class ShapeSolver(unittest.TestCase):
                     self.assertAlmostEqual(p[key], panels[p['id']][key], places=10)
             self.assertEqual(len(shape['waves']), len(ref['waves']))
             self.assertAlmostEqual(shape['results']['incidence'], alpha)
-            # Shape tab uses force / (q * chord); the legacy formula omits panel length / chord.
-            panel_length = math.hypot(.5, .5 * math.tan(math.radians(theta / 2)))
-            self.assertAlmostEqual(shape['results']['CL'], ref['results']['CL'] * panel_length, places=10)
-            self.assertAlmostEqual(shape['results']['CD'], ref['results']['CD'] * panel_length, places=10)
+            # Both modes use pressure force / (q * chord).
+            self.assertAlmostEqual(shape['results']['CL'], ref['results']['CL'], places=10)
+            self.assertAlmostEqual(shape['results']['CD'], ref['results']['CD'], places=10)
 
     def test_orientation_and_redundant_points_do_not_matter(self):
         base = solve_shape(diamond(12, 3), 2, 293.15)['results']

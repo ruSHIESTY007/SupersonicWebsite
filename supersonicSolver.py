@@ -710,7 +710,11 @@ def airfoil_cLcD(included_angle, alpha, M, Cp_Solutions=None):
     
     CD = (Cp_AD - Cp_BC) * np.sin( np.deg2rad(alpha + included_angle/2) ) + (Cp_AB - Cp_DC) * np.sin( np.deg2rad(included_angle/2 - alpha) )
 
-    return float(CL), float(CD)
+    # Each panel's force is Cp * panel length, and the coefficients are per unit
+    # chord. All four panels have length / chord = 0.5 / cos(half angle).
+    panel_length = 0.5 / np.cos( np.deg2rad(included_angle/2) )
+
+    return float(CL * panel_length), float(CD * panel_length)
 
     
 def airfoilPressureLiftDrag(included_angle, alpha, mach):

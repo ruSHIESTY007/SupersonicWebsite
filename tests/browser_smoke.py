@@ -31,7 +31,7 @@ with sync_playwright() as p:
     status = f"document.querySelector('{par} .status').textContent"
     page.wait_for_function(f"{status}.startsWith('Solution complete')")
     assert page.locator(f'{par} [data-out=states] tr').count() == 4
-    assert page.locator(f'{par} [data-out=cl]').inner_text() == '0.2456'
+    assert page.locator(f'{par} [data-out=cl]').inner_text() == '0.1235'
     # Hover the midpoint of panel AB (first two corners of the drawn body) -> probe appears
     mid = page.locator(f'{par} .flow-svg').evaluate('''svg => {
       const pts = svg.querySelector('polygon.body').getAttribute('points').split(' ').map(p => p.split(',').map(Number));
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     fill = page.locator(f'{par} .slider').first.evaluate("e => e.style.getPropertyValue('--fill')")
     assert fill.endswith('%') and abs(float(fill[:-1]) - 1.09 / 8.99 * 100) < 1e-6, fill
     page.locator('#mach').fill('2')
-    page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.2456'")
+    page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.1235'")
     page.locator(f'{par} [data-toggle=waves]').uncheck(force=True)
     assert page.locator(f'{par} .flow-svg polygon').count() == 1
     page.locator(f'{par} [data-toggle=waves]').check(force=True)
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     page.wait_for_function(f"document.querySelector('{drw} [data-out=cl]').textContent !== '—'")
     assert page.locator(f'{drw} .validity').get_attribute('data-state') == 'good'
 
-    # Pitch 3° on the drawn diamond = parametric case × (panel length / chord)
+    # Pitch 3° on the drawn diamond = same coefficients as the parametric case
     page.locator('#draw-pitch').fill('3')
     page.wait_for_function(f"document.querySelector('{drw} [data-out=incidence]').textContent === '3.00°'")
     assert page.locator(f'{drw} [data-out=cl]').inner_text() == '0.1235'
