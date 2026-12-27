@@ -10,6 +10,7 @@ export function renderResults(root, solution) {
   set('sound', r ? r.speed_of_sound.toFixed(1) + ' m/s' : '—');
   set('incidence', r && r.incidence !== undefined ? r.incidence.toFixed(2) + '°' : '—');
   set('chord', solution?.geometry ? solution.geometry.chord.toFixed(3) : '—');
+  if (!solution) set('case', 'NO SOLUTION');
   if (solution?.mode === 'parametric') set('case', `M ${solution.inputs.mach.toFixed(2)} / α ${solution.inputs.alpha.toFixed(1)}°`);
   if (solution?.mode === 'shape') set('case', `M ${solution.inputs.mach.toFixed(2)} / ${solution.geometry.outline.length} corners`);
   const panels = solution?.panels ?? [];

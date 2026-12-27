@@ -35,8 +35,15 @@ const pControls = createControls(parametric.querySelector('.controls-list'), PAR
 });
 const pSolver = liveSolver(
   () => solveCase(pControls.values()),
-  result => { pView.render(result); renderResults(parametric, result); pStatus.textContent = 'Solution complete. Probe a surface panel.'; },
-  error => { pStatus.textContent = `Case failed: ${error.message} Previous solution, if present, is retained.`; },
+  result => { pControls.setMachRange(result.mach_range); pView.render(result); renderResults(parametric, result); pStatus.textContent = 'Solution complete. Probe a surface panel.'; },
+  error => {
+    pControls.setMachRange(error.machRange);
+    pView.clear();
+    pView.empty.textContent = 'No solution at these settings.';
+    pView.empty.hidden = false;
+    renderResults(parametric, null);
+    pStatus.textContent = error.message;
+  },
 );
 pForm.addEventListener('submit', event => { event.preventDefault(); if (pForm.reportValidity()) pSolver.now(); });
 pSolver.now();
@@ -54,8 +61,8 @@ const dControls = createControls(draw.querySelector('.controls-list'), DRAW, key
 }, 'draw-');
 const dSolver = liveSolver(
   () => { const {mach, temperature} = dControls.values(); return solveShape({mach, temperature, vertices: editor.points()}); },
-  result => { dView.render(result); renderResults(draw, result); dStatus.textContent = 'Solution updated. Probe a surface panel.'; },
-  error => { dView.clear(); renderResults(draw, null); dStatus.textContent = error.message; },
+  result => { dControls.setMachRange(result.mach_range); dView.render(result); renderResults(draw, result); dStatus.textContent = 'Solution updated. Probe a surface panel.'; },
+  error => { dControls.setMachRange(error.machRange); dView.clear(); renderResults(draw, null); dStatus.textContent = error.message; },
 );
 
 function onShapeChange() {
@@ -71,6 +78,7 @@ function onShapeChange() {
   }
   if (!editor.closed || problem || !dControls.valid()) {
     dSolver.cancel();
+    if (!editor.closed || problem) dControls.setMachRange(null);
     dView.clear();
     renderResults(draw, null);
     dStatus.textContent = '';

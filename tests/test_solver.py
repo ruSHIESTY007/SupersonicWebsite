@@ -57,6 +57,21 @@ class SolverIntegration(unittest.TestCase):
         for key in ('CL', 'CD'):
             self.assertAlmostEqual(hot[key], cold[key])
 
+    def test_mach_range_marks_exactly_where_the_solver_works(self):
+        client = app.test_client()
+        for theta, alpha in ((12, 3), (12, -3), (4, 0), (45, 10), (12, 25)):
+            for url, shape in (('/api/solve', dict(included_angle=theta, alpha=alpha)),
+                               ('/api/solve-shape', dict(vertices=diamond(theta, alpha)))):
+                post = lambda mach: client.post(url, json=dict(shape, mach=mach, temperature=293.15))
+                low, high = post(4).json['mach_range']
+                self.assertEqual([post(low).status_code, post(high).status_code], [200, 200])
+                below = post(round(low - .001, 3))
+                self.assertEqual((below.status_code, below.json['mach_range']), (422, [low, high]))
+                if high < 10:
+                    self.assertEqual(post(round(high + .001, 3)).status_code, 422)
+        blunt = client.post('/api/solve', json=dict(self.inputs(25), included_angle=45))
+        self.assertEqual((blunt.status_code, blunt.json['mach_range']), (422, None))
+
     def test_solver_crash_becomes_clean_error(self):
         # fsolve inside expansion_fan_M2 strays subsonic here; must be a 422, not a 500
         response = app.test_client().post('/api/solve', json=dict(self.inputs(6), mach=1.5))

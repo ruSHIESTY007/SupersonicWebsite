@@ -20,15 +20,25 @@ const decimals = step => (String(step).split('.')[1] || '').length;
 function linkMachToTemperature(mach, temperature) {
   let kelvin = temperature.value();                 // last valid temperature
   let speed = mach.value() * Math.sqrt(kelvin);     // V / √(γR): both constants cancel out
+  let solvable = null;                              // [low, high] Mach with a solution, from the server
   const temperatureAt = m => (speed / m) ** 2;
+  // Red: Mach would leave its dial, so the slider stops. Amber: the slider still
+  // moves, but the solver has no attached solution there.
   const limit = () => {
     const [lo, hi] = temperature.limit(temperatureAt(mach.max), temperatureAt(mach.min));
-    temperature.note('Hotter air lowers Mach at a fixed airspeed.' + (
-      hi < temperature.max ? ` Above ${hi} K it would fall below ${mach.min}.` :
-      lo > temperature.min ? ` Below ${lo} K it would go above ${mach.max}.` : ''));
+    const [slow, fast] = solvable ?? [mach.min, mach.max];
+    const cold = fast < mach.max ? temperatureAt(fast) : lo, hot = slow > mach.min ? temperatureAt(slow) : hi;
+    temperature.caution(cold, hot);
+    temperature.note([
+      'Hotter air lowers Mach at a fixed airspeed.',
+      cold > lo && `Amber: no solution below ${Math.ceil(cold)} K (Mach ${fast.toFixed(2)}).`,
+      hot < hi && `Amber: no solution above ${Math.floor(hot)} K (Mach ${slow.toFixed(2)}).`,
+      lo > temperature.min && `Red: Mach over ${mach.max} below ${lo} K.`,
+      hi < temperature.max && `Red: Mach under ${mach.min} above ${hi} K.`,
+    ].filter(Boolean).join('\n'));
   };
   limit();
-  return key => {
+  const onEdit = key => {
     if (key === 'temperature' && temperature.valid()) {
       kelvin = temperature.value();
       mach.show(speed / Math.sqrt(kelvin));
@@ -39,6 +49,7 @@ function linkMachToTemperature(mach, temperature) {
       limit();
     }
   };
+  return {onEdit, setMachRange(range) { solvable = range; limit(); }};
 }
 
 export function createControls(container, definitions, onChange, idPrefix = '') {
@@ -73,7 +84,7 @@ export function createControls(container, definitions, onChange, idPrefix = '') 
     const set = value => {
       if (value !== number.value) number.value = value;
       paint();
-      link?.(d.key);
+      link?.onEdit(d.key);
       onChange(d.key);
     };
     slider.addEventListener('input', () => set(clamp(slider.value, lo, hi)));
@@ -103,6 +114,11 @@ export function createControls(container, definitions, onChange, idPrefix = '') 
         paint();
         return [lo, hi];
       },
+      // Marks the usable range outside [min, max] amber without blocking it.
+      caution(min, max) {
+        slider.style.setProperty('--caution-lo', position(clamp(min, d.min, d.max)));
+        slider.style.setProperty('--caution-hi', position(clamp(max, d.min, d.max)));
+      },
     };
     container.append(el);
   }
@@ -110,5 +126,6 @@ export function createControls(container, definitions, onChange, idPrefix = '') 
   return {
     values: () => Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value()])),
     valid: () => Object.values(controls).every(control => control.valid()),
+    setMachRange: link.setMachRange,
   };
 }

@@ -64,7 +64,14 @@ with sync_playwright() as p:
         assert page.locator('#temperature').input_value() == kelvin
         assert page.locator('#mach').input_value() == stop
         page.locator('#temperature').fill('293.15')
+    # Amber: reachable, but the shock has detached, so the old results must not linger
     page.locator('#mach').fill('2')
+    page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.1235'")
+    assert 'Amber: no solution above 598 K (Mach 1.40)' in page.locator('#temperature-note').inner_text()
+    page.locator('#temperature').fill('700')
+    page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '—'")
+    assert page.locator(f'{par} [data-out=states] tr').count() == 0
+    page.locator('#temperature').fill('293.15')
     page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.1235'")
     page.locator(f'{par} [data-toggle=waves]').uncheck(force=True)
     assert page.locator(f'{par} .flow-svg polygon').count() == 1
@@ -135,6 +142,6 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / 'machlab-mobile.png'), full_page=True)
     assert not errors, errors
     browser.close()
-    print('Browser smoke passed: parametric live solve, stepper, slider fill, temperature-Mach link and limits, wave toggle; '
+    print('Browser smoke passed: parametric live solve, stepper, slider fill, temperature-Mach link, red and amber limits, wave toggle; '
           'draw presets, click-to-draw, drag, concave flag, undo, server rejection, pitch; '
           'tab persistence; mobile layout; no JS errors.')

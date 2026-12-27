@@ -8,6 +8,7 @@
   --cyan: #62dece;
   --orange: #f9ae6c;
   --red: #ff6b6b;
+  --amber: #ffd35c;
   --track: #2c3a4c;        /* unfilled slider track */
   --fill-quiet: #ffffff14; /* bordered button / field fill */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
@@ -58,13 +59,14 @@ h2 { font-family: var(--ui); font-size: 14px; font-weight: 300; margin: 0; }
 .control-title span { color: var(--muted); font: 11px var(--sans); }
 .control-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 15px; column-gap: 8px; align-items: center; }
 .range-labels { grid-column: 1; display: flex; justify-content: space-between; margin-top: 2px; font: 300 11px var(--num); color: #6a7a90; }
-.control-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; }
-.control-note:not(:empty) { min-height: 3em; } /* room for the limit text, so the layout below doesn't jump */
+.control-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; white-space: pre-line; }
+.control-note:not(:empty) { min-height: 4.5em; } /* room for both limits, so the layout below doesn't jump */
 
-/* --lo and --hi bound the usable part of the track; the rest is red. */
+/* Outside --lo/--hi the track is red (blocked); outside --caution-lo/-hi it is amber (no solution). */
 .slider {
-  --fill: 50%; --lo: 0%; --hi: 100%;
+  --fill: 50%; --lo: 0%; --hi: 100%; --caution-lo: 0%; --caution-hi: 100%;
   --track-paint: linear-gradient(to right, var(--red) var(--lo), transparent var(--lo) var(--hi), var(--red) var(--hi)),
+    linear-gradient(to right, var(--amber) var(--caution-lo), transparent var(--caution-lo) var(--caution-hi), var(--amber) var(--caution-hi)),
     linear-gradient(to right, var(--cyan) var(--fill), var(--track) var(--fill));
   -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 22px; margin: 0; background: transparent; cursor: pointer;
 }

@@ -58,8 +58,10 @@ and subsonic-panel cases are rejected. Numerical warnings become visible errors.
 Temperature and Mach are linked in the UI by M = V / √(γRT). Changing the
 temperature holds the airspeed V and moves the Mach dial; changing Mach keeps the
 temperature and sets a new airspeed. The temperature slider stops, with the rest
-of its track in red, where Mach would leave the dial's 1.01–10 range. Attached
-shocks can be lost before that point, which is still reported as a failed case.
+of its track in red, where Mach would leave the dial's 1.01–10 range. Before that,
+amber marks temperatures the slider can reach but where this shape has no attached
+solution (usually a detached shock); results are blank there. Both endpoints return
+the solvable range as `mach_range`, found by bisecting the solver itself.
 The API takes Mach and temperature independently: at a fixed Mach, CL and CD do
 not depend on temperature.
 
