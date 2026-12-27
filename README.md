@@ -109,3 +109,4 @@ Optional browser verification (requires the local server running):
 
 - "How to draw" box (Interactive tab)
 - Show user errors in proper dialog boxes, with a clear message and how to fix the problem
+- Determine how to handle detached show conditions. Perhaps display a notional bow shock but include warning box indicator.
