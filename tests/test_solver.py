@@ -49,6 +49,14 @@ class SolverIntegration(unittest.TestCase):
             self.assertIn('error',response.json)
         self.assertEqual(client.post('/api/solve',json=[]).status_code,400)
 
+    def test_temperature_reaches_solver_but_not_coefficients(self):
+        # At fixed Mach, CL/CD are independent of temperature; speed of sound is not.
+        cold, hot = (solve(dict(self.inputs(), temperature=t))['results'] for t in (200, 800))
+        self.assertAlmostEqual(hot['speed_of_sound'] / cold['speed_of_sound'], 2)
+        self.assertGreater(cold['CL'], 0)
+        for key in ('CL', 'CD'):
+            self.assertAlmostEqual(hot[key], cold[key])
+
     def test_solver_crash_becomes_clean_error(self):
         # fsolve inside expansion_fan_M2 strays subsonic here; must be a 422, not a 500
         response = app.test_client().post('/api/solve', json=dict(self.inputs(6), mach=1.5))
