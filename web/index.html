@@ -22,7 +22,7 @@
     </div>
     <div class="segmented" role="tablist" aria-label="Analysis mode">
       <button type="button" role="tab" id="tab-btn-parametric" data-tab="parametric" aria-controls="tab-parametric" aria-selected="true">Parametric</button>
-      <button type="button" role="tab" id="tab-btn-draw" data-tab="draw" aria-controls="tab-draw" aria-selected="false" tabindex="-1">Draw shape</button>
+      <button type="button" role="tab" id="tab-btn-draw" data-tab="draw" aria-controls="tab-draw" aria-selected="false" tabindex="-1">Interactive</button>
     </div>
   </div>
 
@@ -97,11 +97,6 @@
             <button type="button" class="bordered" data-preset="wedge">Wedge</button>
             <button type="button" class="bordered" data-preset="hexagon">Hexagon</button>
           </div>
-          <div class="button-row">
-            <button type="button" class="bordered" data-action="undo" title="Undo (Ctrl+Z)">Undo</button>
-            <button type="button" class="bordered" data-action="clear">Clear</button>
-            <button type="button" class="bordered" data-action="close" title="Close shape (Enter)">Close</button>
-          </div>
           <label class="switch row"><span>Snap to grid</span><input type="checkbox" role="switch" data-toggle="snap" checked></label>
           <p class="validity" data-state="idle" aria-live="polite"></p>
           <div class="controls-list"></div>
@@ -121,6 +116,11 @@
             <label class="switch"><input type="checkbox" role="switch" data-toggle="waves" checked><span>Waves</span></label>
             <label class="switch"><input type="checkbox" role="switch" data-toggle="labels" checked><span>Labels</span></label>
           </div>
+        </div>
+        <div class="draw-bar" role="group" aria-label="Drawing actions">
+          <button type="button" class="bordered" data-action="undo" title="Undo (Ctrl+Z)"><span aria-hidden="true">↶</span> Undo</button>
+          <button type="button" class="bordered" data-action="clear" title="Remove every corner and start over"><span aria-hidden="true">✕</span> Clear</button>
+          <button type="button" class="bordered" data-action="close" title="Join the last corner to the first (Enter)"><span aria-hidden="true">✓</span> Finish shape</button>
         </div>
         <div class="viewport">
           <svg class="flow-svg drawing" viewBox="0 0 1000 620" aria-label="Drawing canvas with calculated shock and expansion waves"></svg>

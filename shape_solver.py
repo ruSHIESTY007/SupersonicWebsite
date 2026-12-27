@@ -1,4 +1,4 @@
-"""Shock-expansion analysis of a user-drawn convex polygon (the "Draw shape" tab).
+"""Shock-expansion analysis of a user-drawn convex polygon (the "Interactive" tab).
 
 All compressible-flow relations come from supersonicSolver.py: oblique_shock(),
 expansion_fan_M2() and nu(). This module only does geometry and bookkeeping:

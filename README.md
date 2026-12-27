@@ -1,7 +1,7 @@
 # MachLab — supersonic airfoil analysis
 
 Two modes: **Parametric** (a diamond airfoil from Mach, wedge angle, angle of
-attack) and **Draw shape** (click out any convex polygon and watch its
+attack) and **Interactive** (click out any convex polygon and watch its
 shock–expansion solution update live).
 
 Run Online
@@ -65,7 +65,7 @@ the solvable range as `mach_range`, found by bisecting the solver itself.
 The API takes Mach and temperature independently: at a fixed Mach, CL and CD do
 not depend on temperature.
 
-### Draw shape mode
+### Interactive mode
 
 `shape_solver.py` analyzes a user-drawn polygon using the solver's own
 `oblique_shock`, `expansion_fan_M2`, and `nu`. It splits the outline at the
@@ -88,7 +88,7 @@ to machine precision (see `tests/test_solver.py`).
 
 - `app.py`: Flask server, `/api/solve` (parametric) and `/api/solve-shape` (drawn)
 - `solver_adapter.py`: input validation, solver mapping, geometry/wave metadata
-- `shape_solver.py`: polygon validation and surface march for Draw shape mode
+- `shape_solver.py`: polygon validation and surface march for Interactive mode
 - `web/main.js`: tabs and live solving; `controls.js`: Apple-style slider controls
   and the temperature–Mach link;
   `draw.js`: polygon editor; `geometryValidation.js`: instant convexity feedback;
@@ -107,5 +107,5 @@ Optional browser verification (requires the local server running):
 
 ## Potential fixes
 
-- "How to draw" box (Draw shape tab)
+- "How to draw" box (Interactive tab)
 - Show user errors in proper dialog boxes, with a clear message and how to fix the problem

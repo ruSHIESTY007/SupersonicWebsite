@@ -81,7 +81,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / 'machlab-parametric.png'), full_page=True)
 
     # ── Draw tab: preset diamond loads and solves ──
-    page.get_by_role('tab', name='Draw shape').click()
+    page.get_by_role('tab', name='Interactive').click()
     drw = '#tab-draw'
     assert page.locator(par).is_hidden() and page.locator(drw).is_visible()
     page.wait_for_function(f"document.querySelector('{drw} [data-out=cl]').textContent !== '—'")
@@ -103,8 +103,15 @@ with sync_playwright() as p:
     page.locator(f'{drw} [data-action=clear]').click()
     assert page.locator(f'{drw} .validity').get_attribute('data-state') == 'idle'
     corners = [[0, 0], [.3, .075], [.75, .075], [1, 0], [.5, -.1]]
-    for c in corners:
+    finish = page.locator(f'{drw} [data-action=close]')
+    assert page.locator(f'{drw} [data-action=clear]').is_disabled()
+    for i, c in enumerate(corners):
+        assert finish.is_enabled() == (i >= 3), 'Finish shape needs three corners'
         page.mouse.click(*svg_point(page, f'{drw} .flow-svg', c))
+    finish.click()
+    assert finish.is_disabled() and page.locator(f'{drw} .validity').get_attribute('data-state') == 'good'
+    page.locator(f'{drw} [data-action=undo]').press('Enter')     # reopens the outline, once
+    assert finish.is_enabled()
     page.mouse.click(*svg_point(page, f'{drw} .flow-svg', corners[0]))
     page.wait_for_function(f"document.querySelector('{drw} [data-out=states]').children.length === 5")
     assert page.locator(f'{drw} .validity').get_attribute('data-state') == 'good'

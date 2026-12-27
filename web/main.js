@@ -52,6 +52,7 @@ pSolver.now();
 const draw = document.getElementById('tab-draw');
 const dStatus = draw.querySelector('.status');
 const validity = draw.querySelector('.validity');
+const [undoButton, clearButton, closeButton] = ['undo', 'clear', 'close'].map(name => draw.querySelector(`[data-action=${name}]`));
 let editor;
 const dView = new FlowView(draw.querySelector('.flow-view'), {canProbe: () => !editor.busy()});
 editor = new ShapeEditor(dView.svg, onShapeChange);
@@ -68,11 +69,14 @@ const dSolver = liveSolver(
 function onShapeChange() {
   const problem = editor.problem(), n = editor.base.length;
   dView.empty.hidden = n > 0;
+  undoButton.disabled = !editor.history.length;
+  clearButton.disabled = !n;
+  closeButton.disabled = editor.closed || n < 3;
   if (!editor.closed) {
     validity.dataset.state = problem ? 'bad' : 'idle';
     validity.textContent = problem ? problem.reason
       : n < 3 ? `Click to place corners (${n} so far).`
-      : (n >= MAX_CORNERS ? `${MAX_CORNERS}-corner limit reached. ` : '') + 'Click the first corner or press Enter to close.';
+      : (n >= MAX_CORNERS ? `${MAX_CORNERS}-corner limit reached. ` : '') + 'Click the first corner or Finish shape to complete it.';
   } else {
     validity.dataset.state = problem ? 'bad' : 'good';
     validity.textContent = problem ? problem.reason : `Convex shape · ${n} corners${n >= MAX_CORNERS ? ' (maximum)' : ''}`;
@@ -90,18 +94,19 @@ function onShapeChange() {
 
 editor.setPitch(dControls.values().pitch);
 for (const button of draw.querySelectorAll('[data-preset]')) button.addEventListener('click', () => editor.load(PRESETS[button.dataset.preset]));
-draw.querySelector('[data-action=undo]').addEventListener('click', () => editor.undo());
-draw.querySelector('[data-action=clear]').addEventListener('click', () => editor.clear());
-draw.querySelector('[data-action=close]').addEventListener('click', () => editor.close());
+undoButton.addEventListener('click', () => editor.undo());
+clearButton.addEventListener('click', () => editor.clear());
+closeButton.addEventListener('click', () => editor.close());
 draw.querySelector('[data-toggle=snap]').addEventListener('change', event => editor.setSnap(event.target.checked));
 document.addEventListener('keydown', event => {
   if (draw.hidden || event.target.matches('input')) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); editor.undo(); }
-  else if (event.key === 'Enter') editor.close();
+  else if (event.key === 'Enter' && !event.target.matches('button')) editor.close();  // Enter on a button presses it
   else if (event.key === 'Backspace' && !editor.closed) { event.preventDefault(); editor.undo(); }
 });
 editor.load(PRESETS.diamond);
 editor.history = [];
+onShapeChange();
 
 // ── Tabs (segmented control) ───────────────────────────────
 const tabs = [...document.querySelectorAll('[role=tab]')];
