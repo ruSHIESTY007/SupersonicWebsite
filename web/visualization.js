@@ -36,7 +36,6 @@ export class FlowView {
     if (!solution) return;
     this.empty.hidden = true;
     const g = this.layer, geometry = solution.geometry, labels = this.shows('labels');
-    line([35, 310], [930, 310], {stroke: '#52657b', 'stroke-dasharray': '5 8', opacity: .35}, g);
     if (this.shows('waves')) {
       for (const wave of solution.waves) {
         const origin = project(wave.origin), ends = wave.directions.map(angle => ray(origin, angle));
