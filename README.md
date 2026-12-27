@@ -55,6 +55,14 @@ They are not dimensional forces. Absolute pressure, force contributions, referen
 area normalization, and dimensional lift are not inferred. Detached, nonfinite,
 and subsonic-panel cases are rejected. Numerical warnings become visible errors.
 
+Temperature and Mach are linked in the UI by M = V / √(γRT). Changing the
+temperature holds the airspeed V and moves the Mach dial; changing Mach keeps the
+temperature and sets a new airspeed. The temperature slider stops, with the rest
+of its track in red, where Mach would leave the dial's 1.01–10 range. Attached
+shocks can be lost before that point, which is still reported as a failed case.
+The API takes Mach and temperature independently: at a fixed Mach, CL and CD do
+not depend on temperature.
+
 ### Draw shape mode
 
 `shape_solver.py` analyzes a user-drawn polygon using the solver's own
@@ -79,7 +87,8 @@ to machine precision (see `tests/test_solver.py`).
 - `app.py`: Flask server, `/api/solve` (parametric) and `/api/solve-shape` (drawn)
 - `solver_adapter.py`: input validation, solver mapping, geometry/wave metadata
 - `shape_solver.py`: polygon validation and surface march for Draw shape mode
-- `web/main.js`: tabs and live solving; `controls.js`: Apple-style slider controls;
+- `web/main.js`: tabs and live solving; `controls.js`: Apple-style slider controls
+  and the temperature–Mach link;
   `draw.js`: polygon editor; `geometryValidation.js`: instant convexity feedback;
   `visualization.js`, `results.js`, `geometry.js`, `api.js`: shared UI modules
 - `tests/`: solver/API verification and optional browser smoke test.

@@ -58,16 +58,23 @@ h2 { font-family: var(--ui); font-size: 14px; font-weight: 300; margin: 0; }
 .control-title span { color: var(--muted); font: 11px var(--sans); }
 .control-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 15px; column-gap: 8px; align-items: center; }
 .range-labels { grid-column: 1; display: flex; justify-content: space-between; margin-top: 2px; font: 300 11px var(--num); color: #6a7a90; }
+.control-note { margin: 4px 0 0; font-size: 11px; line-height: 1.5; }
+.control-note:not(:empty) { min-height: 3em; } /* room for the limit text, so the layout below doesn't jump */
 
-.slider { --fill: 50%; -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 22px; margin: 0; background: transparent; cursor: pointer; }
-.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--cyan) var(--fill), var(--track) var(--fill)); }
+/* --lo and --hi bound the usable part of the track; the rest is red. */
+.slider {
+  --fill: 50%; --lo: 0%; --hi: 100%;
+  --track-paint: linear-gradient(to right, var(--red) var(--lo), transparent var(--lo) var(--hi), var(--red) var(--hi)),
+    linear-gradient(to right, var(--cyan) var(--fill), var(--track) var(--fill));
+  -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 22px; margin: 0; background: transparent; cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--track-paint); }
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #fff;
   box-shadow: 0 0 0 .5px #0000001f, 0 3px 8px #00000059, 0 1px 1px #00000029; transition: transform .15s;
 }
 .slider:active::-webkit-slider-thumb { transform: scale(1.12); }
-.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
-.slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--cyan); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track-paint); }
 .slider::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px #0000001f, 0 3px 8px #00000059; }
 .slider:focus-visible { outline: none; }
 .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px #62dece66, 0 3px 8px #00000059; }

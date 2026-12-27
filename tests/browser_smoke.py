@@ -51,6 +51,21 @@ with sync_playwright() as p:
     assert fill.endswith('%') and abs(float(fill[:-1]) - 1.09 / 8.99 * 100) < 1e-6, fill
     page.locator('#mach').fill('2')
     page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.1235'")
+    # Temperature holds the airspeed: it moves the Mach dial, and the new Mach is solved
+    page.locator('#temperature').fill('350')
+    assert page.locator('#mach').input_value() == '1.830'
+    page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.1400'")
+    page.locator('#temperature').fill('293.15')
+    assert page.locator('#mach').input_value() == '2.000'
+    # The slider stops where Mach would leave its dial: too hot from Mach 1.5, too cold from Mach 7
+    for mach, key, kelvin, stop in (('1.5', 'End', '646.59', '1.010'), ('7', 'Home', '143.65', '10.000')):
+        page.locator('#mach').fill(mach)
+        page.locator(f'{par} [aria-label="Static temperature slider"]').press(key)
+        assert page.locator('#temperature').input_value() == kelvin
+        assert page.locator('#mach').input_value() == stop
+        page.locator('#temperature').fill('293.15')
+    page.locator('#mach').fill('2')
+    page.wait_for_function(f"document.querySelector('{par} [data-out=cl]').textContent === '0.1235'")
     page.locator(f'{par} [data-toggle=waves]').uncheck(force=True)
     assert page.locator(f'{par} .flow-svg polygon').count() == 1
     page.locator(f'{par} [data-toggle=waves]').check(force=True)
@@ -67,6 +82,12 @@ with sync_playwright() as p:
     page.locator('#draw-pitch').fill('3')
     page.wait_for_function(f"document.querySelector('{drw} [data-out=incidence]').textContent === '3.00°'")
     assert page.locator(f'{drw} [data-out=cl]').inner_text() == '0.1235'
+
+    # Same temperature-Mach link as the parametric tab
+    page.locator('#draw-temperature').fill('350')
+    assert page.locator('#draw-mach').input_value() == '1.830'
+    page.wait_for_function(f"document.querySelector('{drw} [data-out=cl]').textContent === '0.1400'")
+    page.locator('#draw-temperature').fill('293.15')
 
     # Draw a hexagon-ish convex shape by clicking, close it by clicking the first corner
     page.locator('#draw-pitch').fill('0')
@@ -114,6 +135,6 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / 'machlab-mobile.png'), full_page=True)
     assert not errors, errors
     browser.close()
-    print('Browser smoke passed: parametric live solve, stepper, slider fill, wave toggle; '
+    print('Browser smoke passed: parametric live solve, stepper, slider fill, temperature-Mach link and limits, wave toggle; '
           'draw presets, click-to-draw, drag, concave flag, undo, server rejection, pitch; '
           'tab persistence; mobile layout; no JS errors.')
