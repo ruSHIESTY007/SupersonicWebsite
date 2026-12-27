@@ -104,3 +104,8 @@ Optional browser verification (requires the local server running):
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tests/browser_smoke.py [screenshot_dir]
 ```
+
+## Potential fixes
+
+- "How to draw" box (Draw shape tab)
+- Show user errors in proper dialog boxes, with a clear message and how to fix the problem
