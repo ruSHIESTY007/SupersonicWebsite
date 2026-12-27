@@ -2,7 +2,7 @@ import {solveCase, solveShape} from './api.js';
 import {createControls, PARAMETRIC, DRAW} from './controls.js';
 import {FlowView} from './visualization.js';
 import {renderResults} from './results.js';
-import {ShapeEditor, PRESETS} from './draw.js';
+import {ShapeEditor, PRESETS, MAX_CORNERS} from './draw.js';
 
 // Live feedback (HIG): re-solve shortly after inputs change. Only the newest
 // request is allowed to update the page, so slow responses can't overwrite fast ones.
@@ -71,10 +71,11 @@ function onShapeChange() {
   if (!editor.closed) {
     validity.dataset.state = problem ? 'bad' : 'idle';
     validity.textContent = problem ? problem.reason
-      : n < 3 ? `Click to place corners (${n} so far).` : 'Click the first corner or press Enter to close.';
+      : n < 3 ? `Click to place corners (${n} so far).`
+      : (n >= MAX_CORNERS ? `${MAX_CORNERS}-corner limit reached. ` : '') + 'Click the first corner or press Enter to close.';
   } else {
     validity.dataset.state = problem ? 'bad' : 'good';
-    validity.textContent = problem ? problem.reason : `Convex shape · ${n} corners`;
+    validity.textContent = problem ? problem.reason : `Convex shape · ${n} corners${n >= MAX_CORNERS ? ' (maximum)' : ''}`;
   }
   if (!editor.closed || problem || !dControls.valid()) {
     dSolver.cancel();
